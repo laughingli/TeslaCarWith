@@ -1,0 +1,17 @@
+# --- secrets / key material: never publish ---
+*.p12
+*.pfx
+*.jks
+*.key
+*.pem
+*.crt
+lego/
+lego_both/
+lego_rsa/
+.caddy-data/
+.caddyhome/
+.git-credentials
+
+# --- tooling we added locally (not project source) ---
+tools/PortableGit/
+tools/pgit.7z.exe
