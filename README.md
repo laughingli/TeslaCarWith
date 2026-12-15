@@ -12,7 +12,7 @@
 - **ICE 绑定修正**：`bindAddress` 绑定到 `100.99.9.9`，避免多网卡下 UDP 源地址不匹配导致 TCP/UDP 不可达。
 - **Canvas 渲染**：用 `MediaStreamTrackProcessor` 直接把解码帧画到 `<canvas>`，D 档也能持续出图。
 - **触控回传**：在 `document` 捕获阶段转发 pointer 事件 → DataChannel → 手机端注入坐标。
-- **投屏前端**：全屏无黑边；顶部常驻「车机无声 · 请切蓝牙音源」红色提示条；右上角显示连接状态 + **实时帧率**（<10 FPS 红色、≥10 FPS 绿色）；右下角设置菜单；支持「画面适应 / 铺满裁剪 / 拉伸填满」，默认「适应 · 保持比例」；声音默认沿用手机当前输出。
+- **投屏前端**：全屏无黑边；顶部「车机无声 · 请切蓝牙音源」红色提示条（**15 秒后自动淡出**，状态栏同时回位）；右上角显示连接状态 + **实时帧率**（<10 FPS 红色、≥10 FPS 绿色）；右下角设置菜单；支持「画面适应 / 铺满裁剪 / 拉伸填满」，默认「适应 · 保持比例」；声音默认沿用手机当前输出。
 - **HTTPS 反代**：`HttpsBridge` 在 `:8443` 做 TLS 反向代理到本地 `:8787`，配合 DuckDNS 动态域名访问。
 
 ## 目录结构
@@ -30,7 +30,7 @@
 | `decoded/smali/dev/carmode/carplusprobe/ProjectionPeer.smali` | ICE `bindAddress` 绑定 `100.99.9.9` 补丁 |
 | `decoded/smali/dev/carmode/carplusprobe/MainActivity.smali` | 设置/关于页界面（已移除「帮助与反馈」、隐藏公众号卡片） |
 | `decoded/smali/tel/schich/libdatachannel/PeerConnection.smali` | `bindAddress` 使用 `getHostAddress()` 修正 |
-| `CarMode_v25.apk` | **最终版安装包** |
+| `CarMode_v26.apk` | **最终版安装包** |
 
 ## 使用步骤
 
@@ -86,7 +86,8 @@ Let's Encrypt 证书 90 天到期，续签后需重新嵌入 APK（`build.ps1` �
 
 ## 版本
 
-- **v25（当前最终版）**：页面顶部新增常驻红色提示条「车机无声！！！还请 hi特斯拉 切换到蓝牙音源 进行播放」（右上角状态栏下移避让，全屏下仍保留）；画面默认改为「适应 · 保持比例」。
+- **v26（当前最终版）**：顶部「车机无声」提示条改为 **15 秒后自动淡出上滑**，右上角状态栏随后回位到顶部，不再长期遮挡画面。
+- **v25**：页面顶部新增提示条；画面默认改为「适应 · 保持比例」。
 - **v24**：界面精简——设置页移除「帮助与反馈」整段（连接帮助 / 运行日志 / 联系客服）；关于页隐藏「CarMode 版本卡」与「公众号」卡片。
 - **v23**：由 `build.ps1` 构建的产物，内嵌 4 张证书的 PKCS#7 证书包；`openssl s_client` 实测服务端下发 4 张证书、`Verify return code: 0 (ok)`。
 - **v22**：修复 HTTPS 只下发叶子证书的问题（改用 PKCS#7 DER 证书包），车机浏览器恢复「私密连接」。
