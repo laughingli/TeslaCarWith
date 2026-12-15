@@ -15,3 +15,7 @@ lego_rsa/
 # --- tooling we added locally (not project source) ---
 tools/PortableGit/
 tools/pgit.7z.exe
+
+# --- build working dir / local keystore password ---
+build/
+*.jks.pass
