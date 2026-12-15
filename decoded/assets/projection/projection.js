@@ -266,10 +266,11 @@
   ['pointerdown','touchstart','click'].forEach(n=>document.addEventListener(n,()=>{startKeepAlive();tryPlay();},{passive:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tryPlay();});
   window.addEventListener('focus',tryPlay);
-  let fitMode='contain';
+  let fitMode='contain';let fitTouched=false;
   function applyFit(){$('player').classList.toggle('contain',fitMode==='contain');$('player').classList.toggle('stretch',fitMode==='stretch');$('fit').textContent=fitMode==='contain'?'画面适应 · 保持比例':fitMode==='stretch'?'画面拉伸 · 填满区域':'画面铺满 · 裁剪边缘';}
   function fit(){release();applyFit();}
-  $('fit').onclick=()=>{const order=['contain','cover','stretch'];fitMode=order[(order.indexOf(fitMode)+1)%3];applyFit();};applyFit();
+  $('fit').onclick=()=>{fitTouched=true;const order=['contain','cover','stretch'];fitMode=order[(order.indexOf(fitMode)+1)%3];applyFit();};applyFit();
+  setTimeout(()=>{if(!fitTouched){fitMode='cover';applyFit();}},15400);
   document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'退出全屏':'进入全屏';});
   let polling=false;
   setInterval(async()=>{
