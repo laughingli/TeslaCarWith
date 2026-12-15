@@ -23,12 +23,14 @@
 | `HttpsBridge.java` | TLS 反向代理 `:8443 → 127.0.0.1:8787` |
 | `MakeP12.java` | 证书/密钥生成小工具 |
 | `update_apk.py` | 替换 APK 内指定文件的小脚本 |
+| `build.ps1` | 一键构建：证书体检 → 打包 → 固定签名 → 可选安装 |
 | `decoded/assets/projection/index.html` | 投屏页面 |
 | `decoded/assets/projection/projection.css` | 全屏 / HUD / 菜单样式 |
 | `decoded/assets/projection/projection.js` | WebRTC + Canvas 渲染 + 触控逻辑 |
 | `decoded/smali/dev/carmode/carplusprobe/ProjectionPeer.smali` | ICE `bindAddress` 绑定 `100.99.9.9` 补丁 |
+| `decoded/smali/dev/carmode/carplusprobe/MainActivity.smali` | 设置/关于页界面（已移除「帮助与反馈」、隐藏公众号卡片） |
 | `decoded/smali/tel/schich/libdatachannel/PeerConnection.smali` | `bindAddress` 使用 `getHostAddress()` 修正 |
-| `CarMode_v19.apk` | **最终版安装包** |
+| `CarMode_v24.apk` | **最终版安装包** |
 
 ## 使用步骤
 
@@ -37,13 +39,44 @@
 3. 车机浏览器访问 `https://<你的 DuckDNS 域名>:8443`，点击「开始投屏」。
 4. 页面右上角显示连接状态与实时帧率；右下角「菜单」可切换画面比例、声音输出、全屏等。
 
-## 构建概要
+## 构建
 
-1. 用 `apktool` 反编译原始 APK 为 smali 工程（`decoded/`）。
-2. 修改 smali（如 `ProjectionPeer` / `PeerConnection`）与 `assets/projection` 前端资源。
-3. 用 `d8` 把自定义 Java（`VpnBridgeService`、`HttpsBridge` 等）编译为 `classes2.dex`。
-4. 用 `update_apk.py` 将修改后的文件替换进 APK。
-5. `zipalign` + `uber-apk-signer`（v1/v2/v3 调试签名）输出可安装 APK。
+### 一键构建（推荐）
+
+```powershell
+# 只做证书体检，不打包
+.\build.ps1
+
+# 从 apktool 工程打包，输出 CarMode_v<N>.apk
+.\build.ps1 -Mode apktool -DecodedDir decoded_v20
+
+# 打包并直接安装到手机
+.\build.ps1 -Mode apktool -DecodedDir decoded_v20 -Install
+
+# 只替换 APK 内个别文件，不必 apktool 重打包
+.\build.ps1 -Mode replace -BaseApk CarMode_v22.apk `
+  -Replace "assets/projection/projection.js=decoded/assets/projection/projection.js"
+```
+
+脚本会自动完成四件事：
+
+1. **证书体检**：证书张数、`openssl verify` 链路校验、到期时间（默认 30 天内告警，过期直接拦下）。
+2. **证书规范化**：把 `cm_cert.pem` 统一转成 **PKCS#7 DER** 再写回工程，保证 4 张证书都被 Android 读到并完整下发。
+3. **固定签名**：默认复用 `~/.android/debug.keystore`；传 `-Keystore carmode.jks` 则使用专用签名库（首次自动生成，密码写在同名 `.pass`，已被 `.gitignore` 排除）。每次构建都会打印签名指纹并与上次比对，指纹变化会告警。
+4. **安装**：带 `-Install` 时执行 `adb install -r -d` 并自动拉起应用；若签名与已装版本不一致，提示加 `-Uninstall`。
+
+### 手工步骤
+
+1. `apktool` 反编译原始 APK 为 smali 工程。
+2. 修改 smali 与 `assets/projection` 前端资源。
+3. 用 `d8` 把自定义 Java 编译为 `classes2.dex`。
+4. `update_apk.py` 替换文件，`zipalign` + `uber-apk-signer` 签名。
+
+## 关于证书（重要）
+
+TLS 证书由 `assets/cm_cert.pem` 提供，**必须是完整证书链**。Android 的 `CertificateFactory.generateCertificates()` 读取多证书 PEM 时经常只返回第一张，导致服务端只下发叶子证书，车机浏览器报 `ERR_CERT_AUTHORITY_INVALID`。因此这里改用 **PKCS#7 DER** 存放证书包，顺序为：叶子 → `YR1` → `Root YR` → `ISRG Root X1`。
+
+Let's Encrypt 证书 90 天到期，续签后需重新嵌入 APK（`build.ps1` 会自动体检并在到期前提醒）。
 
 ## 说明与免责声明
 
@@ -53,4 +86,8 @@
 
 ## 版本
 
-- **v19（当前最终版）**：默认「画面铺满·裁剪边缘」填满全屏（可在菜单切换 适应/铺满/拉伸）；D 档 Canvas 渲染可播、触控转发修复、音频默认沿用手机输出、右上连接状态+实时帧率。
+- **v24（当前最终版）**：界面精简——设置页移除「帮助与反馈」整段（连接帮助 / 运行日志 / 联系客服）；关于页隐藏「CarMode 版本卡」与「公众号」卡片。
+- **v23**：由 `build.ps1` 构建的产物，内嵌 4 张证书的 PKCS#7 证书包；`openssl s_client` 实测服务端下发 4 张证书、`Verify return code: 0 (ok)`。
+- **v22**：修复 HTTPS 只下发叶子证书的问题（改用 PKCS#7 DER 证书包），车机浏览器恢复「私密连接」。
+- **v20**：证书链末尾追加受信任根 `ISRG Root X1`；前端默认「画面铺满」。
+- **v18**：D 档改用 Canvas 渲染；全屏无黑边 UI；右上角连接状态与实时帧率。
