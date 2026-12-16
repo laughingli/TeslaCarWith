@@ -337,18 +337,28 @@ if ($signerSha) {
 
 if ($Install) {
     Step "安装到手机"
-    if ($Uninstall) {
-        & adb uninstall $Pkg 2>&1 | ForEach-Object { Write-Host "    $_" }
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $devices = (& adb devices 2>&1 | Out-String)
+    if ($devices -notmatch '(?m)^\S+\s+device\s*$') {
+        Write-Host "[提示] 未检测到已连接的手机，安装已跳过；APK 已生成，可稍后手动 adb install。" -ForegroundColor Yellow
+        $ErrorActionPreference = $prevEap
     }
-    $installOut = & adb install -r -d $finalPath 2>&1 | Out-String
-    Write-Host ($installOut.Trim())
-    if ($installOut -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
-        Fail "签名与手机上已安装版本不一致，请加 -Uninstall 卸载后重装（会清空应用配置）"
+    else {
+        if ($Uninstall) {
+            & adb uninstall $Pkg 2>&1 | ForEach-Object { Write-Host "    $_" }
+        }
+        $installOut = (& adb install -r -d $finalPath 2>&1 | Out-String)
+        Write-Host ($installOut.Trim())
+        $ErrorActionPreference = $prevEap
+        if ($installOut -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
+            Fail "签名与手机上已安装版本不一致，请加 -Uninstall 卸载后重装（会清空应用配置）"
+        }
+        if ($installOut -notmatch 'Success') { Fail "安装失败" }
+        & adb shell am force-stop $Pkg | Out-Null
+        & adb shell am start -n "$Pkg/.MainActivity" | Out-Null
+        Write-Host "已启动 $Pkg" -ForegroundColor Green
     }
-    if ($installOut -notmatch 'Success') { Fail "安装失败" }
-    & adb shell am force-stop $Pkg | Out-Null
-    & adb shell am start -n "$Pkg/.MainActivity" | Out-Null
-    Write-Host "已启动 $Pkg" -ForegroundColor Green
 }
 
 Write-Host ""
