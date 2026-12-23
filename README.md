@@ -29,8 +29,9 @@
 | `decoded/assets/projection/projection.js` | WebRTC + Canvas 渲染 + 触控逻辑 |
 | `decoded/smali/dev/carmode/carplusprobe/ProjectionPeer.smali` | ICE `bindAddress` 绑定 `100.99.9.9` 补丁 |
 | `decoded/smali/dev/carmode/carplusprobe/MainActivity.smali` | 设置/关于页界面（已移除「帮助与反馈」、隐藏公众号卡片） |
+| `decoded/smali/dev/carmode/carplusprobe/H264Rtp.smali` | 缓存最近关键帧，收到 PLI 立即重发 SPS/PPS+IDR |
 | `decoded/smali/tel/schich/libdatachannel/PeerConnection.smali` | `bindAddress` 使用 `getHostAddress()` 修正 |
-| `CarMode_v28.apk` | **最终版安装包** |
+| `CarMode_v29.apk` | **最终版安装包** |
 
 ## 使用步骤
 
@@ -86,7 +87,8 @@ Let's Encrypt 证书 90 天到期，续签后需重新嵌入 APK（`build.ps1` �
 
 ## 版本
 
-- **v28（当前最终版）**：顶部提示文案改为「车机无声！！！还请 hi特斯拉 使用蓝牙播放」；`build.ps1` 安装步骤增加设备检测，未连接手机时跳过安装而不再中断构建。
+- **v29（当前最终版）**：帧率掉 0 自愈。手机端 `H264Rtp` 缓存最近关键帧，收到浏览器 RTCP PLI 立即重发 SPS/PPS+IDR（500ms 限流）；浏览器端 3 秒无新帧且仍在收包时重建解码器触发新 PLI（20 秒最多一次），诊断栏新增 `rsync` 计数。
+- **v28**：顶部提示文案改为「车机无声！！！还请 hi特斯拉 使用蓝牙播放」；`build.ps1` 未连接手机时跳过安装。
 - **v27**：提示条消失后画面自动切换到「铺满裁剪」，填满上下黑边。
 - **v26**：提示条改为 15 秒自动淡出上滑，状态栏随后回位。
 - **v25**：页面顶部新增提示条；画面默认改为「适应 · 保持比例」。
