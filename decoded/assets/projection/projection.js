@@ -271,6 +271,11 @@
   function fit(){release();applyFit();}
   $('fit').onclick=()=>{fitTouched=true;const order=['contain','cover','stretch'];fitMode=order[(order.indexOf(fitMode)+1)%3];applyFit();};applyFit();
   setTimeout(()=>{if(!fitTouched){fitMode='cover';applyFit();}},15400);
+  let hudHidden=false;
+  try{hudHidden=localStorage.getItem('carmode-hud')==='off';}catch(_){}
+  function applyHud(){$('hud').hidden=hudHidden;const b=$('hudToggle');if(b){b.textContent=hudHidden?'右上角状态 · 已隐藏':'右上角状态 · 常驻显示';b.setAttribute('aria-pressed',hudHidden?'false':'true');}try{localStorage.setItem('carmode-hud',hudHidden?'off':'on');}catch(_){}}
+  if($('hudToggle'))$('hudToggle').onclick=()=>{hudHidden=!hudHidden;applyHud();};
+  applyHud();
   document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'退出全屏':'进入全屏';});
   let polling=false;
   let stallSince=0,lastRxForStall=0,resyncAt=0,resyncCount=0;
