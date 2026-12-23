@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const BUILD='32';
+  const BUILD='33';
   const $=id=>document.getElementById(id),video=$('video'),audio=$('audio'),canvasEl=$('canvas');
   let audioWanted=false,audioPlaying=false,audioPackets=0,lastAudioAt=0,browserMuted=false,audioUnlocked=false,audioAttempt=0,soundSeq=0,audioPlayError='';
   function soundButton(){ $('sound').textContent=browserMuted?'恢复声音':!audioWanted?'在车机播放声音':audioPlayError?'开启声音':'静音';$('sound').setAttribute('aria-pressed',String(audioWanted&&!browserMuted));$('phoneSound').disabled=!audioWanted;$('audioUnlock').hidden=!audioWanted||!audioPlayError||browserMuted; }
@@ -271,7 +271,7 @@
   function applyFit(){$('player').classList.toggle('contain',fitMode==='contain');$('player').classList.toggle('stretch',fitMode==='stretch');$('fit').textContent=fitMode==='contain'?'画面适应 · 保持比例':fitMode==='stretch'?'画面拉伸 · 填满区域':'画面铺满 · 裁剪边缘';}
   function fit(){release();applyFit();}
   $('fit').onclick=()=>{fitTouched=true;const order=['contain','cover','stretch'];fitMode=order[(order.indexOf(fitMode)+1)%3];applyFit();};applyFit();
-  setTimeout(()=>{if(!fitTouched){fitMode='cover';applyFit();}},15400);
+  setTimeout(()=>{if(!fitTouched){fitMode='stretch';applyFit();}},15400);
   let hudHidden=false;
   try{hudHidden=localStorage.getItem('carmode-hud')==='off';}catch(_){}
   function applyHud(){$('hud').hidden=hudHidden;const b=$('hudToggle');if(b){b.textContent=hudHidden?'右上角状态 · 已隐藏':'右上角状态 · 常驻显示';b.setAttribute('aria-pressed',hudHidden?'false':'true');}try{localStorage.setItem('carmode-hud',hudHidden?'off':'on');}catch(_){}}
