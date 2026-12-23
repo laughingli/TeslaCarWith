@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+  const BUILD='32';
   const $=id=>document.getElementById(id),video=$('video'),audio=$('audio'),canvasEl=$('canvas');
   let audioWanted=false,audioPlaying=false,audioPackets=0,lastAudioAt=0,browserMuted=false,audioUnlocked=false,audioAttempt=0,soundSeq=0,audioPlayError='';
   function soundButton(){ $('sound').textContent=browserMuted?'恢复声音':!audioWanted?'在车机播放声音':audioPlayError?'开启声音':'静音';$('sound').setAttribute('aria-pressed',String(audioWanted&&!browserMuted));$('phoneSound').disabled=!audioWanted;$('audioUnlock').hidden=!audioWanted||!audioPlayError||browserMuted; }
@@ -276,6 +277,27 @@
   function applyHud(){$('hud').hidden=hudHidden;const b=$('hudToggle');if(b){b.textContent=hudHidden?'右上角状态 · 已隐藏':'右上角状态 · 常驻显示';b.setAttribute('aria-pressed',hudHidden?'false':'true');}try{localStorage.setItem('carmode-hud',hudHidden?'off':'on');}catch(_){}}
   if($('hudToggle'))$('hudToggle').onclick=()=>{hudHidden=!hudHidden;applyHud();};
   applyHud();
+  let buildBusy=false,lastReloadAt=0;
+  try{lastReloadAt=parseInt(sessionStorage.getItem('carmode-build-reload')||'0',10)||0;}catch(_){}
+  async function checkBuild(){
+    if(buildBusy)return;
+    buildBusy=true;
+    try{
+      const r=await fetch('/projection.js',{cache:'no-store'});
+      const t=await r.text();
+      const m=/BUILD='(\d+)'/.exec(t);
+      if(m&&m[1]!==BUILD&&Date.now()-lastReloadAt>60000){
+        try{sessionStorage.setItem('carmode-build-reload',String(Date.now()));}catch(_){}
+        location.reload();
+        return;
+      }
+    }catch(_){}
+    buildBusy=false;
+  }
+  setTimeout(checkBuild,8000);
+  setInterval(checkBuild,30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild();});
+  window.addEventListener('focus',checkBuild);
   document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'退出全屏':'进入全屏';});
   let polling=false;
   let stallSince=0,lastRxForStall=0,resyncAt=0,resyncCount=0;
