@@ -10595,7 +10595,7 @@
 
     if-eqz p1, :cond_1
 
-    const-string p1, "\u62c9\u4f38 \u00b7 \u586b\u6ee1\u533a\u57df"
+    const-string p1, "\u753b\u9762\u94fa\u6ee1 \u00b7 \u88c1\u526a\u8fb9\u7f18"
 
     goto :goto_1
 
@@ -19608,7 +19608,7 @@
     .line 335
     const-string v0, "\u9002\u5e94 \u00b7 \u4fdd\u6301\u6bd4\u4f8b"
 
-    const-string v1, "\u62c9\u4f38 \u00b7 \u586b\u6ee1\u533a\u57df"
+    const-string v1, "\u753b\u9762\u94fa\u6ee1 \u00b7 \u88c1\u526a\u8fb9\u7f18"
 
     filled-new-array {v0, v1}, [Ljava/lang/String;
 
