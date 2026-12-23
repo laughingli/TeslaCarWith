@@ -273,6 +273,17 @@
   setTimeout(()=>{if(!fitTouched){fitMode='cover';applyFit();}},15400);
   document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'退出全屏':'进入全屏';});
   let polling=false;
+  let stallSince=0,lastRxForStall=0,resyncAt=0,resyncCount=0;
+  function resyncDecoder(){
+    if(performance.now()-resyncAt<20000)return;
+    resyncAt=performance.now();resyncCount++;stallSince=performance.now();
+    try{
+      const t=video.srcObject&&video.srcObject.getVideoTracks()[0];if(!t)return;
+      stopCanvas();video.srcObject=null;video.srcObject=new MediaStream([t]);
+      const pr=video.play();if(pr&&pr.catch)pr.catch(()=>{});
+      startCanvas(t);
+    }catch(_){}
+  }
   setInterval(async()=>{
     if(polling||!pc||!dc||dc.readyState!=='open')return;polling=true;const current=pc;
     try{
@@ -283,8 +294,12 @@
       const audioFresh=lastAudioAt&&performance.now()-lastAudioAt<2000;
       if(audioWanted){$('audioStatus').textContent=meta&&meta.audioError?'浏览器音频异常，声音已交回手机当前输出。':audioPlayError?audioPlayError:!meta||meta.soundSeq<soundSeq?'正在请求在车机播放，手机声音暂不改变。':browserMuted?(meta.audioOwns?'车机浏览器已静音，恢复声音后继续在这里播放。':'车机浏览器已静音；尚未接管手机声音。'):!meta.audioNativeReady?'尚未收到原厂互联音频，请先播放音乐。'+(meta.audioGuide||'请在手机原厂车联中核对互联通道。'):audioPlaying&&audioFresh?'声音默认在浏览器播放；可在菜单切回手机当前输出。':audioPlaying?'正在等待浏览器收到音频，手机声音暂不改变。':'正在尝试在浏览器播放，手机声音暂不改变。';}
       if(inbound){const now=performance.now(),frames=inbound.framesDecoded||0,elapsed=(now-stats.at)/1000,fps=stats.at?Math.max(0,(frames-stats.frames)/elapsed):0;
-        if(frames>lastDecoded){lastDecoded=frames;lastDecodedAt=now;status(meta&&meta.source==='synthetic'?'合成画面已连接':'画面已连接');retries=0;uiConnected();}
-        stats={frames,at:now};$('metrics').textContent=(pictureReady()?'可拖动':'等待')+' rx='+(inbound.framesReceived||0)+' dec='+frames+' lost='+(inbound.packetsLost||0)+' fz='+(inbound.freezeCount||0)+' jit='+((inbound.jitter||0)).toFixed(2)+' t='+video.currentTime.toFixed(1)+' '+video.videoWidth+'x'+video.videoHeight+(video.paused?' PAUSED':'')+' pz='+pauseCount+' rs='+resumeCount+(lastPlayError?' err='+lastPlayError:'');
+        const advanced=frames>lastDecoded;
+        if(advanced){lastDecoded=frames;lastDecodedAt=now;status(meta&&meta.source==='synthetic'?'合成画面已连接':'画面已连接');retries=0;uiConnected();}
+        const rxNow=inbound.framesReceived||0;
+        if(advanced){stallSince=0;}else if(!stallSince){stallSince=now;}else if(now-stallSince>3000&&rxNow>lastRxForStall){resyncDecoder();}
+        lastRxForStall=rxNow;
+        stats={frames,at:now};$('metrics').textContent=(pictureReady()?'可拖动':'等待')+' rx='+(inbound.framesReceived||0)+' dec='+frames+' lost='+(inbound.packetsLost||0)+' fz='+(inbound.freezeCount||0)+' jit='+((inbound.jitter||0)).toFixed(2)+' rsync='+resyncCount+' t='+video.currentTime.toFixed(1)+' '+video.videoWidth+'x'+video.videoHeight+(video.paused?' PAUSED':'')+' pz='+pauseCount+' rs='+resumeCount+(lastPlayError?' err='+lastPlayError:'');
         const fpsEl=$('fps');if(fpsEl){const rv=Math.round(fps);fpsEl.textContent=rv+' FPS';fpsEl.classList.toggle('low',rv<10);}tdbg();
       }
       const live=(canvasOn&&lastCanvasAt&&performance.now()-lastCanvasAt<1500)||(video.readyState>=2&&!video.paused);
