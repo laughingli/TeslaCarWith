@@ -31,6 +31,7 @@
 | `decoded/smali/dev/carmode/carplusprobe/MainActivity.smali` | 设置/关于页界面（已移除「帮助与反馈」、隐藏公众号卡片） |
 | `decoded/smali/dev/carmode/carplusprobe/H264Rtp.smali` | 缓存最近关键帧，收到 PLI 立即重发 SPS/PPS+IDR |
 | `decoded/smali/dev/carmode/carplusprobe/VideoGeometry.smali` | 画面几何：`fit` / `cover`（等比铺满并居中裁剪）/ `stretch` |
+| `decoded/smali/dev/carmode/carplusprobe/RtpPacer.smali` | RTP 发包节奏与**单次发包配额**（帧率上限的决定者） |
 | `decoded/smali/tel/schich/libdatachannel/PeerConnection.smali` | `bindAddress` 使用 `getHostAddress()` 修正 |
 | `CarMode_v34.apk` | **最终版安装包** |
 
@@ -79,6 +80,49 @@
 TLS 证书由 `assets/cm_cert.pem` 提供，**必须是完整证书链**。Android 的 `CertificateFactory.generateCertificates()` 读取多证书 PEM 时经常只返回第一张，导致服务端只下发叶子证书，车机浏览器报 `ERR_CERT_AUTHORITY_INVALID`。因此这里改用 **PKCS#7 DER** 存放证书包，顺序为：叶子 → `YR1` → `Root YR` → `ISRG Root X1`。
 
 Let's Encrypt 证书 90 天到期，续签后需重新嵌入 APK（`build.ps1` 会自动体检并在到期前提醒）。
+
+## 性能与帧率（重要）
+
+### 右上角 FPS 是怎么来的
+
+它不是估算，而是每 500 ms 读一次 WebRTC 统计里的 `inbound-rtp.framesDecoded` 再差分：
+
+```
+fps = (framesDecoded 本次 - framesDecoded 上次) / 0.5
+```
+
+所以它统计的是**车机浏览器真正解码出来的帧**：网络收下了但解码器没吐帧，照样显示 0。排查时先分清「没收到」还是「收到但解不出」，两者的处理方向完全相反。
+
+### 帧率上限：RtpPacer 的单次发包配额
+
+链路是这样的：`H264Rtp` 把一帧切成 1186 字节的 RTP 分片（加 RTP/UDP/IP 头约 1226 字节，小于 1280，不会被 IP 分片），`RtpPacer.drain()` 负责按每包 1 ms 的节奏把它们推出去。
+
+关键点在于：**`drain()` 每帧只被调用一次**，而单次调用能发多少包是有硬上限的，于是吞吐被锁死：
+
+```
+吞吐上限 = 帧率 × 单次配额 × 包大小
+
+旧值 8 ：60 FPS ×  8 × 1.2 KB ≈  4.6 Mbps
+新值 32：60 FPS × 32 × 1.2 KB ≈ 18.4 Mbps
+```
+
+1080p60 的实际码率常在 8–15 Mbps。配额 8 个包时上限只有 4.6 Mbps，多出来的帧只能堆在发送队列里，队列一满就直接丢 —— 表现正是**帧率在 40–50 之间反复跳、偶尔掉到 0**。v34 把配额提到 32（约 18.4 Mbps）后队列不再积压，帧率才稳定下来。
+
+这个值在 `decoded/smali/dev/carmode/carplusprobe/RtpPacer.smali` 的 `drain()` 里，特征是 `:goto_0` 之后紧跟的 `const/16 v1, 0x20`。同文件下方还有 `const/16 v1, 0xc0` 与 `0xdf`，那是分片序号的位运算掩码，**不要误改**。
+
+### 帧率掉 0 的自愈机制
+
+- **手机侧**：`H264Rtp` 缓存最近一组 SPS/PPS + IDR，每收到一个 RTCP PLI 就立刻重放（500 ms 节流），让车机在新的关键帧上重新起解。
+- **浏览器侧**：如果收到的字节数还在涨、但解码帧数 3 秒没动，判定解码器卡死，主动 `resyncDecoder()` 重建（20 秒内最多触发一次）。
+
+### 帧率异常时的排查顺序
+
+| 现象 | 先看什么 |
+|---|---|
+| FPS 长时间 0，但连接状态正常 | 解码器卡死（靠上面的 PLI + 重建兜底）；若仍复现，检查车机标签页是否被系统挂起 |
+| FPS 在 40–50 之间锯齿式波动 | 带宽/发包配额不足：先调 `RtpPacer` 配额，或把设置里「画面尺寸」从「手机屏幕原始尺寸」降到「均衡尺寸」做一次 A/B |
+| 刚进页面、切 D 档瞬间掉帧 | 页面重排导致 canvas 重建，属正常现象 |
+| FPS 显示很高但画面不动 | 问题在 canvas 渲染而不是网络，看 `lastCanvasAt` 是否在刷新 |
 
 ## 说明与免责声明
 
