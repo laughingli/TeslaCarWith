@@ -32,7 +32,7 @@
 | `decoded/smali/dev/carmode/carplusprobe/H264Rtp.smali` | 缓存最近关键帧，收到 PLI 立即重发 SPS/PPS+IDR |
 | `decoded/smali/dev/carmode/carplusprobe/VideoGeometry.smali` | 画面几何：`fit` / `cover`（等比铺满并居中裁剪）/ `stretch` |
 | `decoded/smali/tel/schich/libdatachannel/PeerConnection.smali` | `bindAddress` 使用 `getHostAddress()` 修正 |
-| `CarMode_v33.apk` | **最终版安装包** |
+| `CarMode_v34.apk` | **最终版安装包** |
 
 ## 使用步骤
 
@@ -88,7 +88,8 @@ Let's Encrypt 证书 90 天到期，续签后需重新嵌入 APK（`build.ps1` �
 
 ## 版本
 
-- **v33（当前最终版）**：顶部红条消失后自动切换到的模式由「画面铺满 · 裁剪边缘」改为「**画面拉伸 · 填满区域**」——整屏完整显示、不裁掉任何边缘，无黑边。
+- **v34（当前最终版）**：帧率稳定性优化——`RtpPacer.drain()` 每次调用的发包配额由 8 个提到 32 个，发送上限从约 4.6 Mbps 提升到约 18.4 Mbps，避免 1080p60 码率下发送队列堆积导致的掉帧，实测帧率不再频繁跌破 50。
+- **v33**：顶部红条消失后自动切换到的模式由「画面铺满 · 裁剪边缘」改为「**画面拉伸 · 填满区域**」——整屏完整显示、不裁掉任何边缘，无黑边。
 - **v32**：页面版本自检（每 30 秒 / 切回前台 / 获得焦点时用 `no-store` 比对 `BUILD`，版本变化自动刷新页面，60 秒防抖）。
 - **v31**：设置页「画面适配」的「拉伸 · 填满区域」改为「画面铺满 · 裁剪边缘」，新增 `VideoGeometry.cover()` 等比铺满并居中裁剪。
 - **v30**：管理菜单新增右上角状态「常驻 / 隐藏」开关，选择写入 `localStorage`。
