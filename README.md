@@ -30,8 +30,9 @@
 | `decoded/smali/dev/carmode/carplusprobe/ProjectionPeer.smali` | ICE `bindAddress` 绑定 `100.99.9.9` 补丁 |
 | `decoded/smali/dev/carmode/carplusprobe/MainActivity.smali` | 设置/关于页界面（已移除「帮助与反馈」、隐藏公众号卡片） |
 | `decoded/smali/dev/carmode/carplusprobe/H264Rtp.smali` | 缓存最近关键帧，收到 PLI 立即重发 SPS/PPS+IDR |
+| `decoded/smali/dev/carmode/carplusprobe/VideoGeometry.smali` | 画面几何：`fit` / `cover`（等比铺满并居中裁剪）/ `stretch` |
 | `decoded/smali/tel/schich/libdatachannel/PeerConnection.smali` | `bindAddress` 使用 `getHostAddress()` 修正 |
-| `CarMode_v30.apk` | **最终版安装包** |
+| `CarMode_v31.apk` | **最终版安装包** |
 
 ## 使用步骤
 
@@ -87,7 +88,8 @@ Let's Encrypt 证书 90 天到期，续签后需重新嵌入 APK（`build.ps1` �
 
 ## 版本
 
-- **v30（当前最终版）**：管理菜单新增「右上角状态 · 常驻显示 / 已隐藏」开关，一键隐藏连接状态、帧率与触控诊断；选择写入 `localStorage`，刷新后保持。
+- **v31（当前最终版）**：设置页「画面适配」的「拉伸 · 填满区域」改为「**画面铺满 · 裁剪边缘**」。新增 `VideoGeometry.cover()`：等比放大到铺满并居中裁掉超出部分（不再拉伸变形），触控坐标同步按裁剪后的几何换算。
+- **v30**：管理菜单新增右上角状态「常驻 / 隐藏」开关，选择写入 `localStorage`。
 - **v29**：帧率掉 0 自愈（PLI 触发关键帧重发 + 浏览器 3 秒无帧重建解码器）。
 - **v28**：顶部提示文案改为「车机无声！！！还请 hi特斯拉 使用蓝牙播放」；`build.ps1` 未连接手机时跳过安装。
 - **v27**：提示条消失后画面自动切换到「铺满裁剪」，填满上下黑边。
