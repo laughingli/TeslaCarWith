@@ -33,13 +33,13 @@
 | `decoded/smali/dev/carmode/carplusprobe/VideoGeometry.smali` | 画面几何：`fit` / `cover`（等比铺满并居中裁剪）/ `stretch` |
 | `decoded/smali/dev/carmode/carplusprobe/RtpPacer.smali` | RTP 发包节奏与**单次发包配额**（帧率上限的决定者） |
 | `decoded/smali/tel/schich/libdatachannel/PeerConnection.smali` | `bindAddress` 使用 `getHostAddress()` 修正 |
-| `CarMode_v34.apk` | **最终版安装包** |
+| `CarMode_v54.apk` | **最终版安装包** |
 
 ## 使用步骤
 
-1. 手机安装 `CarMode_v19.apk`，按提示授予 **VPN / 屏幕录制 / 悬浮窗** 等权限。
-2. 手机开启热点，车机连接到同一网络（或同一局域网）。
-3. 车机浏览器访问 `https://<你的 DuckDNS 域名>:8443`，点击「开始投屏」。
+1. 手机安装 `CarMode_v54.apk`，按提示授予 **VPN / 屏幕录制 / 悬浮窗** 等权限；打开应用即会自动开始连接（`automatic` 默认开启），无需再点「开始连接」。
+2. 手机开启热点，车机连接到同一网络（或同一局域网）。注意：**热点必须手动开启**——`TETHER_PRIVILEGED` 属系统签名权限，普通应用既无法程序化开启热点，也无法自动弹出系统热点面板（实测从 `onCreate` 拉起会在 Activity 重建时反复弹出）。
+3. 车机浏览器访问 `https://<你的 DuckDNS 域名>:8443`，页面会自动接入已启动的会话。
 4. 页面右上角显示连接状态与实时帧率；右下角「菜单」可切换画面比例、声音输出、全屏等。
 
 ## 构建
@@ -132,7 +132,9 @@ fps = (framesDecoded 本次 - framesDecoded 上次) / 0.5
 
 ## 版本
 
-- **v34（当前最终版）**：帧率稳定性优化——`RtpPacer.drain()` 每次调用的发包配额由 8 个提到 32 个，发送上限从约 4.6 Mbps 提升到约 18.4 Mbps，避免 1080p60 码率下发送队列堆积导致的掉帧，实测帧率不再频繁跌破 50。
+- **v54（当前最终版）**：打开应用即自动开始连接——`automatic` 设置默认改为开启，冷启动约 1 秒内完成握手并自动拉起 CarWith，无需再手动点「开始连接」。
+- **v36**：修复「画面铺满 · 裁剪边缘」下预览区全黑——`VideoGeometry.cover()` 的入参守卫（`if-gtz` 应为 `if-lez`）与三个分支方向均写反，导致布局矩形恒为 `0,0,0,0`，SurfaceView 被 layout 成 0×0。
+- **v34**：帧率稳定性优化——`RtpPacer.drain()` 每次调用的发包配额由 8 个提到 32 个，发送上限从约 4.6 Mbps 提升到约 18.4 Mbps，避免 1080p60 码率下发送队列堆积导致的掉帧。
 - **v33**：顶部红条消失后自动切换到的模式由「画面铺满 · 裁剪边缘」改为「**画面拉伸 · 填满区域**」——整屏完整显示、不裁掉任何边缘，无黑边。
 - **v32**：页面版本自检（每 30 秒 / 切回前台 / 获得焦点时用 `no-store` 比对 `BUILD`，版本变化自动刷新页面，60 秒防抖）。
 - **v31**：设置页「画面适配」的「拉伸 · 填满区域」改为「画面铺满 · 裁剪边缘」，新增 `VideoGeometry.cover()` 等比铺满并居中裁剪。
