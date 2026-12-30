@@ -171,7 +171,7 @@
 .end method
 
 .method public static cover(IIII)Ldev/carmode/carplusprobe/VideoGeometry;
-    .locals 12
+    .locals 8
 
     if-lez p0, :empty
 
@@ -179,7 +179,7 @@
 
     if-lez p2, :empty
 
-    if-gtz p3, :empty
+    if-lez p3, :empty
 
     int-to-long v0, p3
 
@@ -191,9 +191,9 @@
 
     div-long/2addr v0, v2
 
-    long-to-int v6, v0
+    long-to-int v7, v0
 
-    if-lt v6, p1, :wide
+    if-ge v7, p1, :tall
 
     int-to-long v0, p2
 
@@ -205,39 +205,33 @@
 
     div-long/2addr v0, v2
 
-    long-to-int v9, v0
+    long-to-int v7, v0
 
-    move v10, p1
+    sub-int v0, p0, v7
 
-    sub-int v0, p0, v9
+    div-int/lit8 v1, v0, 0x2
 
-    div-int/lit8 v7, v0, 0x2
+    const/4 v2, 0x0
 
-    const/4 v8, 0x0
+    move v3, v7
+
+    move v4, p1
 
     goto :build
 
-    :wide
-    move v9, p0
+    :tall
+    const/4 v1, 0x0
 
-    move v10, v6
+    sub-int v0, p1, v7
 
-    const/4 v7, 0x0
+    div-int/lit8 v2, v0, 0x2
 
-    sub-int v0, p1, v6
+    move v3, p0
 
-    div-int/lit8 v8, v0, 0x2
+    move v4, v7
 
     :build
     new-instance v0, Ldev/carmode/carplusprobe/VideoGeometry;
-
-    move v1, v7
-
-    move v2, v8
-
-    move v3, v9
-
-    move v4, v10
 
     move v5, p2
 
