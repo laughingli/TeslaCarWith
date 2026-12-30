@@ -9442,6 +9442,7 @@
     return-object v0
 .end method
 
+
 .method private maybeAutoConnect()V
     .locals 5
 
@@ -20610,6 +20611,7 @@
 
     .line 146
     invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
+
 
     invoke-static {p0}, Ldev/carmode/carplusprobe/VpnBridgeService;->ensure(Landroid/app/Activity;)V
 
